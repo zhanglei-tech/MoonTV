@@ -12,6 +12,8 @@ const nextConfig = {
 
   experimental: {
     instrumentationHook: process.env.NODE_ENV === 'production',
+    // 避免打包压缩 undici 的私有字段，由 Node.js 直接加载。
+    serverComponentsExternalPackages: ['undici'],
   },
 
   // Uncoment to add domain whitelist
