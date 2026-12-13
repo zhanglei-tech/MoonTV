@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "100.1.4",
+    date: "2026-12-13",
+    added: [
+    "新增视频源分类浏览功能"
+    ],
+    changed: [
+      // 无变更内容
+    ],
+    fixed: [
+      // 无修复内容
+    ]
+  },
+  {
     version: "100.1.3",
     date: "2026-05-28",
     added: [
