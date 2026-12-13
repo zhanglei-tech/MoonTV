@@ -268,6 +268,7 @@ interface SiteConfig {
   DisableYellowFilter: boolean;
   FluidSearch: boolean;
   EnableWebLive: boolean;
+  EnableSourceBrowser: boolean;
 }
 
 // 视频源数据类型
@@ -3395,6 +3396,7 @@ const SiteConfigComponent = ({ config, refreshConfig }: { config: AdminConfig | 
     DisableYellowFilter: false,
     FluidSearch: true,
     EnableWebLive: false,
+    EnableSourceBrowser: false,
   });
 
   // 豆瓣数据源相关状态
@@ -3458,6 +3460,7 @@ const SiteConfigComponent = ({ config, refreshConfig }: { config: AdminConfig | 
         DisableYellowFilter: config.SiteConfig.DisableYellowFilter || false,
         FluidSearch: config.SiteConfig.FluidSearch || true,
         EnableWebLive: config.SiteConfig.EnableWebLive ?? false,
+        EnableSourceBrowser: config.SiteConfig.EnableSourceBrowser ?? false,
       });
     }
   }, [config]);
@@ -3907,6 +3910,39 @@ const SiteConfigComponent = ({ config, refreshConfig }: { config: AdminConfig | 
         </div>
         <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
           启用后搜索结果将实时流式返回，提升用户体验。
+        </p>
+      </div>
+
+      {/* 视频源分类浏览 */}
+      <div>
+        <div className='flex items-center justify-between'>
+          <label
+            id='source-browser-label'
+            className='mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300'
+          >
+            启用视频源分类浏览
+          </label>
+          <button
+            type='button'
+            role='switch'
+            aria-checked={siteSettings.EnableSourceBrowser}
+            aria-labelledby='source-browser-label'
+            aria-describedby='source-browser-description'
+            onClick={() =>
+              setSiteSettings((prev) => ({
+                ...prev,
+                EnableSourceBrowser: !prev.EnableSourceBrowser,
+              }))
+            }
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${siteSettings.EnableSourceBrowser ? buttonStyles.toggleOn : buttonStyles.toggleOff}`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full ${buttonStyles.toggleThumb} transition-transform ${siteSettings.EnableSourceBrowser ? buttonStyles.toggleThumbOn : buttonStyles.toggleThumbOff}`}
+            />
+          </button>
+        </div>
+        <p id='source-browser-description' className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+          在导航中显示已启用且当前用户可访问的视频源，点击后按该源的分类浏览资源。
         </p>
       </div>
 
@@ -4562,6 +4598,7 @@ function AdminPageClient() {
       const data = (await response.json()) as AdminConfigResult;
       setConfig(data.Config);
       setRole(data.Role);
+      window.dispatchEvent(new Event('source-navigation-updated'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : '获取配置失败';
       showError(msg, showAlert);

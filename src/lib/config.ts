@@ -225,6 +225,7 @@ async function getInitConfig(configFile: string, subConfig: {
       FluidSearch:
         process.env.NEXT_PUBLIC_FLUID_SEARCH !== 'false',
       EnableWebLive: false,
+      EnableSourceBrowser: false,
     },
     UserConfig: {
       Users: [],
@@ -347,6 +348,7 @@ export async function getConfig(): Promise<AdminConfig> {
 
 export function configSelfCheck(adminConfig: AdminConfig): AdminConfig {
   // 确保必要的属性存在和初始化
+  adminConfig.SiteConfig.EnableSourceBrowser ??= false;
   if (!adminConfig.UserConfig) {
     adminConfig.UserConfig = { Users: [] };
   }

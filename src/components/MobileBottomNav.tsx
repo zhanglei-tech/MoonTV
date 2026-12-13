@@ -2,10 +2,12 @@
 
 'use client';
 
-import { Cat, Clover, Film, Home, Radio, Star, Tv } from 'lucide-react';
+import { Cat, Clover, Film, Home, Library, Radio, Star, Tv } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+
+import { useSourceNavigation } from '@/hooks/useSourceNavigation';
 
 interface MobileBottomNavProps {
   /**
@@ -16,6 +18,12 @@ interface MobileBottomNavProps {
 
 const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   const pathname = usePathname();
+  const sources = useSourceNavigation();
+  const sourceItems = sources.map((source) => ({
+    icon: Library,
+    label: source.name,
+    href: `/source?key=${encodeURIComponent(source.key)}`,
+  }));
 
   // 当前激活路径：优先使用传入的 activePath，否则回退到浏览器地址
   const currentActive = activePath ?? pathname;
@@ -88,7 +96,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
       }}
     >
       <ul className='flex items-center overflow-x-auto scrollbar-hide'>
-        {navItems.map((item) => {
+        {[...navItems, ...sourceItems].map((item) => {
           const active = isActive(item.href);
           return (
             <li
@@ -98,6 +106,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
             >
               <Link
                 href={item.href}
+                title={item.label}
                 className='flex flex-col items-center justify-center w-full h-14 gap-1 text-xs'
               >
                 <item.icon
@@ -109,8 +118,8 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
                 <span
                   className={
                     active
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-gray-600 dark:text-gray-300'
+                      ? 'max-w-full truncate px-1 text-green-600 dark:text-green-400'
+                      : 'max-w-full truncate px-1 text-gray-600 dark:text-gray-300'
                   }
                 >
                   {item.label}

@@ -17,6 +17,7 @@ export interface AdminConfig {
     DisableYellowFilter: boolean;
     FluidSearch: boolean;
     EnableWebLive: boolean;
+    EnableSourceBrowser: boolean;
   };
   UserConfig: {
     Users: {
