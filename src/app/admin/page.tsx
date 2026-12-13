@@ -2068,14 +2068,12 @@ const VideoSourceConfig = ({
 
   // 有效性检测相关状态
   const [showValidationModal, setShowValidationModal] = useState(false);
-  const [searchKeyword, setSearchKeyword] = useState('');
   const [isValidating, setIsValidating] = useState(false);
   const [validationResults, setValidationResults] = useState<Array<{
     key: string;
     name: string;
-    status: 'valid' | 'no_results' | 'invalid' | 'validating';
+    status: 'valid' | 'invalid' | 'validating';
     message: string;
-    resultCount: number;
   }>>([]);
 
   // dnd-kit 传感器
@@ -2187,11 +2185,6 @@ const VideoSourceConfig = ({
 
   // 有效性检测函数
   const handleValidateSources = async () => {
-    if (!searchKeyword.trim()) {
-      showAlert({ type: 'warning', title: '请输入搜索关键词', message: '搜索关键词不能为空' });
-      return;
-    }
-
     await withLoading('validateSources', async () => {
       setIsValidating(true);
       setValidationResults([]); // 清空之前的结果
@@ -2202,14 +2195,13 @@ const VideoSourceConfig = ({
         key: source.key,
         name: source.name,
         status: 'validating' as const,
-        message: '检测中...',
-        resultCount: 0
+        message: '检测中...'
       }));
       setValidationResults(initialResults);
 
       try {
         // 使用EventSource接收流式数据
-        const eventSource = new EventSource(`/api/admin/source/validate?q=${encodeURIComponent(searchKeyword.trim())}`);
+        const eventSource = new EventSource('/api/admin/source/validate');
 
         eventSource.onmessage = (event) => {
           try {
@@ -2224,26 +2216,15 @@ const VideoSourceConfig = ({
               case 'source_error':
                 // 更新验证结果
                 setValidationResults(prev => {
-                  const existing = prev.find(r => r.key === data.source);
-                  if (existing) {
-                    return prev.map(r => r.key === data.source ? {
-                      key: data.source,
-                      name: sources.find(s => s.key === data.source)?.name || data.source,
-                      status: data.status,
-                      message: data.status === 'valid' ? '搜索正常' :
-                        data.status === 'no_results' ? '无法搜索到结果' : '连接失败',
-                      resultCount: data.status === 'valid' ? 1 : 0
-                    } : r);
-                  } else {
-                    return [...prev, {
-                      key: data.source,
-                      name: sources.find(s => s.key === data.source)?.name || data.source,
-                      status: data.status,
-                      message: data.status === 'valid' ? '搜索正常' :
-                        data.status === 'no_results' ? '无法搜索到结果' : '连接失败',
-                      resultCount: data.status === 'valid' ? 1 : 0
-                    }];
-                  }
+                  const result = {
+                    key: data.source,
+                    name: sources.find(s => s.key === data.source)?.name || data.source,
+                    status: data.status,
+                    message: data.message || (data.status === 'valid' ? 'API 响应正常' : 'API 响应异常'),
+                  };
+                  return prev.some(r => r.key === data.source)
+                    ? prev.map(r => r.key === data.source ? result : r)
+                    : [...prev, result];
                 });
                 break;
 
@@ -2300,13 +2281,6 @@ const VideoSourceConfig = ({
           text: '有效',
           className: 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300',
           icon: '✓',
-          message: result.message
-        };
-      case 'no_results':
-        return {
-          text: '无法搜索',
-          className: 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-300',
-          icon: '⚠',
           message: result.message
         };
       case 'invalid':
@@ -2704,17 +2678,9 @@ const VideoSourceConfig = ({
               视频源有效性检测
             </h3>
             <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
-              请输入检测用的搜索关键词
+              将检查各视频源 API 的响应状态和数据格式，返回空列表也视为有效。
             </p>
             <div className='space-y-4'>
-              <input
-                type='text'
-                placeholder='请输入搜索关键词'
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
-                onKeyPress={(e) => e.key === 'Enter' && handleValidateSources()}
-              />
               <div className='flex justify-end space-x-3'>
                 <button
                   onClick={() => setShowValidationModal(false)}
@@ -2724,8 +2690,8 @@ const VideoSourceConfig = ({
                 </button>
                 <button
                   onClick={handleValidateSources}
-                  disabled={!searchKeyword.trim()}
-                  className={`px-4 py-2 ${!searchKeyword.trim() ? buttonStyles.disabled : buttonStyles.primary}`}
+                  disabled={isValidating}
+                  className={`px-4 py-2 ${isValidating ? buttonStyles.disabled : buttonStyles.primary}`}
                 >
                   开始检测
                 </button>
