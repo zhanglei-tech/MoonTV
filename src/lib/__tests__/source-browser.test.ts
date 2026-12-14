@@ -1,23 +1,10 @@
 /** @jest-environment node */
 
-import { EnvHttpProxyAgent } from 'undici';
-
 import type { ApiSite } from '@/lib/config';
 import type { SourceCategory } from '@/lib/source-browser';
 import { getSourceCategories, getSourceVideos } from '@/lib/source-browser';
 
 jest.mock('@/lib/db', () => ({ db: {} }));
-jest.mock('undici', () => ({ EnvHttpProxyAgent: jest.fn() }));
-
-const proxyEnvKeys = [
-  'HTTP_PROXY',
-  'HTTPS_PROXY',
-  'http_proxy',
-  'https_proxy',
-] as const;
-const originalProxyEnv = proxyEnvKeys.map(
-  (key) => [key, process.env[key]] as const
-);
 
 const apiSite: ApiSite = {
   key: 'test-source',
@@ -38,7 +25,6 @@ beforeEach(() => {
   jest.useFakeTimers();
   fetchMock.mockReset();
   globalThis.fetch = fetchMock as typeof fetch;
-  for (const key of proxyEnvKeys) delete process.env[key];
 });
 
 afterEach(() => {
@@ -46,27 +32,10 @@ afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
   globalThis.fetch = originalFetch;
-  for (const [key, value] of originalProxyEnv) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
 });
 
-describe('source proxy configuration', () => {
-  it.each(proxyEnvKeys)(
-    'uses an environment proxy configured by %s',
-    async (key) => {
-      process.env[key] = 'http://proxy.example:7890';
-      respondWith({ class: [], list: [], pagecount: 0, total: 0 });
-      await getSourceCategories(apiSite);
-      await getSourceVideos(apiSite, '', 1);
-      const categoryDispatcher = fetchMock.mock.calls[0][1].dispatcher;
-      expect(categoryDispatcher).toBeInstanceOf(EnvHttpProxyAgent);
-      expect(fetchMock.mock.calls[1][1].dispatcher).toBe(categoryDispatcher);
-    }
-  );
-
-  it('uses direct requests when no proxy is configured', async () => {
+describe('source requests', () => {
+  it('uses the process-wide dispatcher configured at startup', async () => {
     respondWith({ class: [] });
     await getSourceCategories(apiSite);
     expect(fetchMock.mock.calls[0][1]).not.toHaveProperty('dispatcher');

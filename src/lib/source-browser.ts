@@ -1,5 +1,3 @@
-import { EnvHttpProxyAgent } from 'undici';
-
 import type { ApiSite } from '@/lib/config';
 import { API_CONFIG } from '@/lib/config';
 import type { SearchResult } from '@/lib/types';
@@ -12,7 +10,6 @@ export interface SourceCategory {
 }
 
 const SOURCE_REQUEST_TIMEOUT_MS = 30000;
-let sourceProxyAgent: EnvHttpProxyAgent | undefined;
 
 export class SourceBrowserRequestError extends Error {
   constructor(message: string, public readonly status = 502) {
@@ -86,16 +83,6 @@ async function requestSource(
     url.searchParams.set(key, value);
   }
 
-  const proxyConfigured = Boolean(
-    process.env.https_proxy ||
-      process.env.HTTPS_PROXY ||
-      process.env.http_proxy ||
-      process.env.HTTP_PROXY
-  );
-  if (proxyConfigured) {
-    sourceProxyAgent ??= new EnvHttpProxyAgent();
-  }
-
   const controller = new AbortController();
   const timeoutId = setTimeout(
     () => controller.abort(),
@@ -106,7 +93,6 @@ async function requestSource(
       headers: API_CONFIG.search.headers,
       signal: controller.signal,
       cache: 'no-store',
-      ...(proxyConfigured ? { dispatcher: sourceProxyAgent } : {}),
     }).catch(() => {
       throw new SourceBrowserRequestError(
         '无法连接视频源，请检查该站点是否可访问或服务器网络是否正常'
