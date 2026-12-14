@@ -9,6 +9,9 @@ export async function register() {
   );
   if (!proxyConfigured) return;
 
-  const { EnvHttpProxyAgent, setGlobalDispatcher } = await import('undici');
+  // Keep undici out of Next.js's Webpack bundle; it relies on Node built-ins.
+  const { EnvHttpProxyAgent, setGlobalDispatcher } = await import(
+    /* webpackIgnore: true */ 'undici'
+  );
   setGlobalDispatcher(new EnvHttpProxyAgent());
 }
